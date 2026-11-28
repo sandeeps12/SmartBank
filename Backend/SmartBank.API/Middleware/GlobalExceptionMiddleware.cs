@@ -1,7 +1,8 @@
 ﻿
+using SmartBank.API.DTOs;
+using SmartBank.API.Exceptions;
 using System.Net;
 using System.Text.Json;
-using SmartBank.API.Exceptions;
 
 namespace SmartBank.API.Middleware;
 
@@ -48,19 +49,18 @@ public class GlobalExceptionMiddleware
         context.Response.StatusCode = (int)statusCode;
         context.Response.ContentType = "application/json";
 
-        var response = new
-        {
-            success = false,
+        var message = statusCode == HttpStatusCode.InternalServerError
+            ? "An unexpected server error occurred."
+            : exception.Message;
 
-            message = statusCode ==
-                HttpStatusCode.InternalServerError
-                ? "An unexpected server error occurred."
-                : exception.Message,
+        var response = ApiResponseDto<object>.ErrorResponse(
+            message,
+            (int)statusCode,
+            context.TraceIdentifier
+        );
 
-            statusCode = (int)statusCode,
-            traceId = context.TraceIdentifier
-        };
+        var jsonResponse = JsonSerializer.Serialize(response);
 
-        await context.Response.WriteAsync(JsonSerializer.Serialize(response));
+        await context.Response.WriteAsync(jsonResponse);
     }
 }

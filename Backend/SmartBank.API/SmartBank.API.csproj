@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <PackageReference Include="FluentValidation" Version="10.3.6" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="10.0.4" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.10" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
@@ -28,8 +29,6 @@
     <Folder Include="Helpers\" />
     <Folder Include="Constants\" />
     <Folder Include="Enums\" />
-    <Folder Include="Validators\" />
-    <Folder Include="Repositories\" />
   </ItemGroup>
 
 </Project>

@@ -1,19 +1,20 @@
 
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using Serilog;
 using SmartBank.API.Data;
 using SmartBank.API.Interfaces;
 using SmartBank.API.Middleware;
+using SmartBank.API.Repositories;
 using SmartBank.API.Services;
+using SmartBank.API.Validators;
 
 var builder = WebApplication.CreateBuilder(args);
-var logDirectory = Path.Combine(
-    builder.Environment.ContentRootPath,
-    "Logs"
-);
+var logDirectory = Path.Combine(builder.Environment.ContentRootPath, "Logs");
 
 Directory.CreateDirectory(logDirectory);
+
 builder.Host.UseSerilog((context, configuration) =>
 {
     configuration
@@ -37,8 +38,17 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 // 2. Controllers
 builder.Services.AddControllers();
 
+builder.Services.AddValidatorsFromAssemblyContaining<CreateCustomerValidator>();
+builder.Services.AddValidatorsFromAssemblyContaining<UpdateCustomerValidator>();
 // 3. Dependency Injection
 builder.Services.AddScoped<ICustomerService, CustomerService>();
+
+// Generic Repository Registration
+builder.Services.AddScoped(typeof(IRepository<>), typeof(GenericRepository<>));
+
+// Customer Repository Registration
+builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 // 4. Swagger Configuration
 builder.Services.AddEndpointsApiExplorer();

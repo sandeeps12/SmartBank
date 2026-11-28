@@ -1,7 +1,6 @@
 ﻿
-using Microsoft.EntityFrameworkCore;
-using SmartBank.API.Data;
 using SmartBank.API.DTOs;
+using SmartBank.API.Exceptions;
 using SmartBank.API.Interfaces;
 using SmartBank.API.Models;
 
@@ -9,33 +8,34 @@ namespace SmartBank.API.Services;
 
 public class CustomerService : ICustomerService
 {
-    private readonly ApplicationDbContext _context;
-
-    public CustomerService(ApplicationDbContext context)
+    private readonly IUnitOfWork _unitOfWork;
+    public CustomerService(IUnitOfWork unitOfWork)
     {
-        _context = context;
+        _unitOfWork = unitOfWork;
     }
 
-    // CREATE CUSTOMER
     public async Task<CustomerResponseDto> CreateAsync(CreateCustomerDto dto)
     {
         string email = dto.Email.Trim();
         string mobile = dto.MobileNumber.Trim();
 
-        bool emailExists = await _context.Customers.AnyAsync(x => x.Email == email);
+        // Check duplicate email
+        bool emailExists = await _unitOfWork.Customers.EmailExistsAsync(email);
 
         if (emailExists)
         {
             throw new InvalidOperationException("Email already exists.");
         }
 
-        bool mobileExists = await _context.Customers.AnyAsync(x => x.MobileNumber == mobile);
+        // Check duplicate mobile
+        bool mobileExists = await _unitOfWork.Customers.MobileNumberExistsAsync(mobile);
 
         if (mobileExists)
         {
-            throw new InvalidOperationException("Mobile number already exists.");
+            throw new InvalidOperationException( "Mobile number already exists.");
         }
 
+        // Create customer entity
         var customer = new Customer
         {
             FullName = dto.FullName.Trim(),
@@ -50,23 +50,18 @@ public class CustomerService : ICustomerService
             UpdatedAt = null
         };
 
-        await _context.Customers.AddAsync(customer);
+        // Add through repository
+        await _unitOfWork.Customers.AddAsync(customer);
 
-        await _context.SaveChangesAsync();
+        // Save through Unit of Work
+        await _unitOfWork.SaveChangesAsync();
 
         return MapToResponseDto(customer);
     }
 
-    // GET ALL ACTIVE CUSTOMERS
-    public async Task<CustomerListDto> GetAllAsync(int pageNumber, int pageSize)
+    public async Task<CustomerListDto> GetAllAsync( int pageNumber,int pageSize)
     {
-        var customers = await _context.Customers
-            .AsNoTracking()
-            .Where(x => x.IsActive)
-            .OrderByDescending(x => x.Id)
-            .Skip((pageNumber - 1) * pageSize)
-            .Take(pageSize)
-            .ToListAsync();
+        var (customers, totalRecords) =await _unitOfWork.Customers.GetActiveCustomersAsync( pageNumber, pageSize);
 
         var customerList = customers
             .Select(MapToResponseDto)
@@ -75,16 +70,13 @@ public class CustomerService : ICustomerService
         return new CustomerListDto
         {
             CustomerList = customerList,
-            TotalRecords = customerList.Count
+            TotalRecords = totalRecords
         };
     }
 
-    // GET CUSTOMER BY ID
     public async Task<CustomerResponseDto> GetByIdAsync(int id)
     {
-        var customer = await _context.Customers
-            .AsNoTracking()
-            .FirstOrDefaultAsync(x => x.Id == id && x.IsActive);
+        var customer = await _unitOfWork.Customers.GetActiveCustomerByIdAsync(id);
 
         if (customer == null)
         {
@@ -94,10 +86,9 @@ public class CustomerService : ICustomerService
         return MapToResponseDto(customer);
     }
 
-    // UPDATE CUSTOMER
-    public async Task<CustomerResponseDto?> UpdateAsync(int id, UpdateCustomerDto dto)
+    public async Task<CustomerResponseDto> UpdateAsync(int id, UpdateCustomerDto dto)
     {
-        var customer = await _context.Customers.FirstOrDefaultAsync(x => x.Id == id && x.IsActive);
+        var customer = await _unitOfWork.Customers.GetActiveCustomerByIdAsync(id);
 
         if (customer == null)
         {
@@ -107,20 +98,23 @@ public class CustomerService : ICustomerService
         string email = dto.Email.Trim();
         string mobile = dto.MobileNumber.Trim();
 
-        bool emailExists = await _context.Customers.AnyAsync(x => x.Email == email && x.Id != id);
+        // Check duplicate email, excluding current customer
+        bool emailExists = await _unitOfWork.Customers.EmailExistsAsync(email, id);
 
         if (emailExists)
         {
             throw new InvalidOperationException("Email already exists.");
         }
 
-        bool mobileExists = await _context.Customers.AnyAsync(x => x.MobileNumber == mobile && x.Id != id);
+        // Check duplicate mobile, excluding current customer
+        bool mobileExists = await _unitOfWork.Customers.MobileNumberExistsAsync( mobile, id);
 
         if (mobileExists)
         {
-            throw new InvalidOperationException("Mobile number already exists.");
+            throw new InvalidOperationException( "Mobile number already exists.");
         }
 
+        // Update customer properties
         customer.FullName = dto.FullName.Trim();
         customer.Email = email;
         customer.MobileNumber = mobile;
@@ -131,33 +125,30 @@ public class CustomerService : ICustomerService
 
         customer.UpdatedAt = DateTime.Now;
 
-        await _context.SaveChangesAsync();
-
+        _unitOfWork.Customers.Update(customer);
+        await _unitOfWork.SaveChangesAsync();
         return MapToResponseDto(customer);
     }
 
-    // SOFT DELETE CUSTOMER
     public async Task<bool> DeleteAsync(int id)
     {
-        var customer = await _context.Customers
-            .FirstOrDefaultAsync(x => x.Id == id && x.IsActive);
+        var customer =await _unitOfWork.Customers.GetActiveCustomerByIdAsync(id);
 
         if (customer == null)
         {
-            return false;
+            throw new NotFoundException($"Customer with ID {id} was not found.");
         }
 
+        // Soft delete
         customer.IsActive = false;
         customer.UpdatedAt = DateTime.Now;
 
-        await _context.SaveChangesAsync();
-
+        _unitOfWork.Customers.Update(customer);
+        await _unitOfWork.SaveChangesAsync();
         return true;
     }
-
-    // ENTITY TO DTO MAPPING
-    private static CustomerResponseDto MapToResponseDto(
-        Customer customer)
+    
+    private static CustomerResponseDto MapToResponseDto(Customer customer)
     {
         return new CustomerResponseDto
         {
