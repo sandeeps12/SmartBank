@@ -6,6 +6,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Serilog;
 using SmartBank.API.Configurations;
+using SmartBank.API.Constants;
 using SmartBank.API.Data;
 using SmartBank.API.Interfaces;
 using SmartBank.API.Middleware;
@@ -75,6 +76,10 @@ builder.Services.AddScoped<IApplicationUserRepository, ApplicationUserRepository
 
 // Unit of Work
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+builder.Services.Configure<RefreshTokenSettings>(builder.Configuration.GetSection("RefreshToken"));
+
+builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+builder.Services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
 
 // 5. AUTHENTICATION SERVICE REGISTRATION
 
@@ -163,7 +168,35 @@ builder.Services
 
 
 // 9. AUTHORIZATION CONFIGURATION
-builder.Services.AddAuthorization();
+
+builder.Services.AddAuthorization(options =>
+{
+    // Only Admin users
+    options.AddPolicy("AdminOnly", policy =>
+    {
+        policy.RequireRole(RoleConstants.Admin);
+    });
+
+    // Only Customer users
+    options.AddPolicy("CustomerOnly", policy =>
+    {
+        policy.RequireRole(RoleConstants.Customer);
+    });
+
+    // Customer role with a linked Customer profile
+    options.AddPolicy("ActiveCustomer", policy =>
+    {
+        policy.RequireRole(RoleConstants.Customer);
+
+        policy.RequireAssertion(context =>
+        {
+            var customerId = context.User.FindFirst("customerId")?.Value;
+
+            return !string.IsNullOrWhiteSpace(customerId);
+        });
+    });
+});
+
 
 // 10. SWAGGER CONFIGURATION
 builder.Services.AddEndpointsApiExplorer();

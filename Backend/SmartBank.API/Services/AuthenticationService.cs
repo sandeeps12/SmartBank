@@ -1,9 +1,12 @@
 ﻿
 using Microsoft.AspNetCore.Identity;
+using SmartBank.API.Configurations;
+using SmartBank.API.Constants;
 using SmartBank.API.DTOs;
 using SmartBank.API.Exceptions;
 using SmartBank.API.Interfaces;
 using SmartBank.API.Models;
+using System.Net;
 
 namespace SmartBank.API.Services;
 
@@ -11,13 +14,19 @@ public class AuthenticationService : IAuthenticationService
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IPasswordHasher<ApplicationUser> _passwordHasher;
-    private readonly IJwtTokenService _jwtTokenService;
+    //private readonly IJwtTokenService _jwtTokenService;
+    private readonly IRefreshTokenService _refreshTokenService;
+    private readonly AuthCookieSettings _cookieSettings;
+    private readonly IAuthenticationService _authenticationService;
 
-    public AuthenticationService(IUnitOfWork unitOfWork, IPasswordHasher<ApplicationUser> passwordHasher, IJwtTokenService jwtTokenService)
+    public AuthenticationService(IUnitOfWork unitOfWork, IPasswordHasher<ApplicationUser> passwordHasher, IJwtTokenService jwtTokenService, IRefreshTokenService refreshTokenService, AuthCookieSettings cookieSettings, IAuthenticationService authenticationService)
     {
         _unitOfWork = unitOfWork;
         _passwordHasher = passwordHasher;
-        _jwtTokenService = jwtTokenService;
+        _refreshTokenService = refreshTokenService;
+        _cookieSettings = cookieSettings;
+        _authenticationService = authenticationService;
+        //_jwtTokenService = jwtTokenService;
     }
 
     public async Task<RegisterResponseDto> RegisterAsync(RegisterRequestDto dto)
@@ -64,7 +73,7 @@ public class AuthenticationService : IAuthenticationService
         {
             UserName = userName,
             Email = email,
-            Role = "Customer",
+            Role = RoleConstants.Customer,
             CustomerId = customer.Id,
             IsActive = true,
             CreatedAt = DateTime.Now,
@@ -111,22 +120,33 @@ public class AuthenticationService : IAuthenticationService
         // 3. Return safe response
 
         // Generate JWT after successful password verification
-        var tokenResult = _jwtTokenService.GenerateToken(user);
 
-        // Return login response with JWT
-        return new LoginResponseDto
+
+        var session = await _refreshTokenService.CreateRefreshTokenAsync(
+            user,
+            ipAddress);
+
+        return new LoginSessionResult
         {
-            UserId = user.Id,
-            CustomerId = user.CustomerId,
-            UserName = user.UserName,
-            Email = user.Email,
-            Role = user.Role,
-            Message = "Login successful.",
+            LoginResponse = new LoginResponseDto
+            {
+                UserId = user.Id,
+                CustomerId = user.CustomerId,
+                UserName = user.UserName,
+                Email = user.Email,
+                Role = user.Role,
+                Message = "Login successful.",
+                AccessToken = session.AccessToken,
+                TokenType = "Bearer",
+                ExpiresAtUtc = session.AccessTokenExpiresAtUtc
+            },
 
-            AccessToken = tokenResult.Token,
-            TokenType = "Bearer",
-            ExpiresAtUtc = tokenResult.ExpiresAtUtc
+            RefreshToken = session.RefreshToken,
+
+            RefreshTokenExpiresAtUtc =
+                session.RefreshTokenExpiresAtUtc
         };
+
 
     }
 }

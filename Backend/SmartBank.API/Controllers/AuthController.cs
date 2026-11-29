@@ -1,6 +1,7 @@
 ﻿
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SmartBank.API.Constants;
 using SmartBank.API.DTOs;
 using SmartBank.API.Interfaces;
 using System.Security.Claims;
@@ -96,4 +97,75 @@ public class AuthController : ControllerBase
         return Ok(response);
     }
 
+
+
+
+    //[Authorize(Roles = RoleConstants.Customer)]
+    //[HttpGet("customer-area")]
+    //public IActionResult CustomerArea()
+    //{
+    //    var response = new ApiResponseDto<object>
+    //    {
+    //        Success = true,
+    //        Message = "Customer access granted.",
+    //        Data = new
+    //        {
+    //            Area = "Customer",
+    //            Message = "You are authorized as a Customer."
+    //        },
+    //        StatusCode = StatusCodes.Status200OK,
+    //        TraceId = HttpContext.TraceIdentifier
+    //    };
+
+    //    return Ok(response);
+    //}
+
+
+    //// ========================================
+    //// ADMIN ONLY API
+    //// ========================================
+
+    //[Authorize(Roles = RoleConstants.Admin)]
+    //[HttpGet("admin-area")]
+    //public IActionResult AdminArea()
+    //{
+    //    var response = new ApiResponseDto<object>
+    //    {
+    //        Success = true,
+    //        Message = "Admin access granted.",
+    //        Data = new
+    //        {
+    //            Area = "Admin",
+    //            Message = "You are authorized as an Admin."
+    //        },
+    //        StatusCode = StatusCodes.Status200OK,
+    //        TraceId = HttpContext.TraceIdentifier
+    //    };
+
+    //    return Ok(response);
+    //}
+
+
+    //// ========================================
+    //// POLICY BASED API
+    //// ========================================
+
+    //[Authorize(Policy = "ActiveCustomer")]
+    //[HttpGet("customer-profile-access")]
+    //public IActionResult CustomerProfileAccess()
+    //{
+    //    var response = new ApiResponseDto<object>
+    //    {
+    //        Success = true,
+    //        Message = "Active customer policy passed.",
+    //        Data = new
+    //        {
+    //            Message = "Customer role and CustomerId claim verified."
+    //        },
+    //        StatusCode = StatusCodes.Status200OK,
+    //        TraceId = HttpContext.TraceIdentifier
+    //    };
+
+    //    return Ok(response);
+    //}
 }

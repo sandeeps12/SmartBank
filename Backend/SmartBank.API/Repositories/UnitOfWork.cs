@@ -9,12 +9,14 @@ public class UnitOfWork : IUnitOfWork
 
     public ICustomerRepository Customers { get; }
     public IApplicationUserRepository Users { get; }
+    public IRefreshTokenRepository RefreshTokens { get; }
 
-    public UnitOfWork(ApplicationDbContext context,ICustomerRepository customerRepository,IApplicationUserRepository userRepository)
+    public UnitOfWork(ApplicationDbContext context, ICustomerRepository customerRepository, IApplicationUserRepository userRepository, IRefreshTokenRepository refreshTokens)
     {
         _context = context;
         Customers = customerRepository;
         Users = userRepository;
+        RefreshTokens = refreshTokens;
     }
 
     public async Task<int> SaveChangesAsync()

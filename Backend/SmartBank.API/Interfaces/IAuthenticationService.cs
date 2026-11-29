@@ -6,5 +6,5 @@ namespace SmartBank.API.Interfaces;
 public interface IAuthenticationService
 {
     Task<RegisterResponseDto> RegisterAsync(RegisterRequestDto dto);
-    Task<LoginResponseDto> LoginAsync(LoginRequestDto dto);
+    Task<LoginSessionResult> LoginAsync(LoginRequestDto dto, string ipAddress);
 }
