@@ -12,4 +12,6 @@ public interface ICustomerRepository : IRepository<Customer>
     Task<Customer> GetActiveCustomerByIdAsync(int id);
 
     Task<(List<Customer> Customers, int TotalRecords)>GetActiveCustomersAsync(int pageNumber, int pageSize);
+
+    Task<Customer> GetActiveCustomerByEmailAndMobileAsync( string email,string mobileNumber);
 }

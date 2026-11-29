@@ -74,5 +74,12 @@ public class CustomerRepository : GenericRepository<Customer>, ICustomerReposito
             .ToListAsync();
 
         return (customers, totalRecords);
+
     }
+
+    public async Task<Customer> GetActiveCustomerByEmailAndMobileAsync(string email, string mobileNumber)
+    {
+        return await _context.Customers.FirstOrDefaultAsync(x =>x.Email == email && x.MobileNumber == mobileNumber && x.IsActive);
+    }
+
 }

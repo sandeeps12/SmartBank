@@ -12,6 +12,7 @@ public class ApplicationDbContext : DbContext
 
     // Database Tables
     public DbSet<Customer> Customers { get; set; }
+    public DbSet<ApplicationUser> ApplicationUsers { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -48,6 +49,25 @@ public class ApplicationDbContext : DbContext
 
             entity.Property(x => x.State)
                 .HasMaxLength(100);
+        });
+        modelBuilder.Entity<ApplicationUser>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+
+            entity.HasIndex(x => x.Email)
+                .IsUnique();
+
+            entity.HasIndex(x => x.UserName)
+                .IsUnique();
+
+            entity.HasIndex(x => x.CustomerId)
+                .IsUnique()
+                .HasFilter("[CustomerId] IS NOT NULL");
+
+            entity.HasOne<Customer>()
+                .WithMany()
+                .HasForeignKey(x => x.CustomerId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

@@ -8,11 +8,13 @@ public class UnitOfWork : IUnitOfWork
     private readonly ApplicationDbContext _context;
 
     public ICustomerRepository Customers { get; }
+    public IApplicationUserRepository Users { get; }
 
-    public UnitOfWork(ApplicationDbContext context,ICustomerRepository customerRepository)
+    public UnitOfWork(ApplicationDbContext context,ICustomerRepository customerRepository,IApplicationUserRepository userRepository)
     {
         _context = context;
         Customers = customerRepository;
+        Users = userRepository;
     }
 
     public async Task<int> SaveChangesAsync()
